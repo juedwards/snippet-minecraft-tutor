@@ -6,6 +6,8 @@ publish:
   provider: github
   owner: juedwards
   repo: snippet-minecraft-tutor
+  # Publish straight away rather than leaving a draft to be released by hand.
+  releaseType: release
 
 directories:
   buildResources: build
