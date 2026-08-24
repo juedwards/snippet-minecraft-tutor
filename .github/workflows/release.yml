@@ -46,6 +46,12 @@ jobs:
       - name: Test
         run: npm test
 
+      # electron-builder only packages what's already in out/. Without this the
+      # runner has nothing to package — a local build passes only because out/
+      # is left over from a previous run.
+      - name: Compile
+        run: npm run build
+
       - name: Build installer
         run: npx electron-builder --${{ matrix.os == 'macos-latest' && 'mac' || 'win' }} --publish always
         env:
