@@ -39,7 +39,16 @@ That breaks the two tools you'd normally reach for:
 New to this? **[Instructions.md](Instructions.md)** is a step-by-step setup guide written for
 teachers, with no coding assumed.
 
-## Getting started
+## Download
+
+Ready-built installers for **Windows** and **macOS** are on the
+[Releases page](https://github.com/juedwards/snippet-minecraft-tutor/releases). Neither is
+code-signed, so both operating systems warn on first launch — see
+[Instructions.md](Instructions.md) for the one-time step to get past it.
+
+You still need [Ollama](https://ollama.com) and a model; Instructions.md covers that too.
+
+## Building from source
 
 You need [Node.js](https://nodejs.org) 18+ and [Ollama](https://ollama.com).
 
@@ -49,12 +58,19 @@ npm install
 npm run dev
 ```
 
-To build installers:
+To build installers locally:
 
 ```bash
-npm run dist:mac     # .dmg
+npm run dist:mac     # .dmg + .zip (universal: Apple Silicon and Intel)
 npm run dist:win     # .exe (NSIS)
 npm run dist:linux   # AppImage
+```
+
+Releases are built by GitHub Actions on a tag push — Windows on a real Windows runner rather than
+cross-compiled. See [`.github/workflows/release.yml`](.github/workflows/release.yml).
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
 ```
 
 ## Using it with Minecraft

@@ -1,0 +1,66 @@
+name: Build installers
+
+# Builds Snippet for macOS and Windows and attaches them to a GitHub Release.
+#
+# Windows installers are built on a real Windows runner rather than
+# cross-compiled from macOS, which would need Wine and is unreliable.
+#
+# Trigger by pushing a tag:  git tag v0.1.0 && git push origin v0.1.0
+# Or run it by hand from the Actions tab to check it still works.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+          - os: windows-latest
+            name: Windows
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build installer
+        run: npx electron-builder --${{ matrix.os == 'macos-latest' && 'mac' || 'win' }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Neither build is code-signed. Without this, electron-builder would
+          # pick up any certificate on the runner and sign with something that
+          # isn't valid for distribution.
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Keep the installers as workflow artifacts too
+        uses: actions/upload-artifact@v4
+        with:
+          name: snippet-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+          if-no-files-found: warn

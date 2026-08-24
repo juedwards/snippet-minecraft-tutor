@@ -1,7 +1,8 @@
 {
   "name": "snippet",
+  "productName": "Snippet",
   "version": "0.1.0",
-  "description": "Snippet — a Socratic coding tutor for Minecraft Education MakeCode Python",
+  "description": "Snippet \u2014 a Socratic coding tutor for Minecraft Education MakeCode Python",
   "main": "./out/main/index.js",
   "author": "Justin Edwards",
   "license": "MIT",

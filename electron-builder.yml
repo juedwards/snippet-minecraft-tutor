@@ -1,19 +1,68 @@
 appId: net.snippet.tutor
 productName: Snippet
+copyright: © 2026 Justin Edwards
+
+publish:
+  provider: github
+  owner: juedwards
+  repo: snippet-minecraft-tutor
+
 directories:
   buildResources: build
   output: dist
+
 files:
   - out/**
   - package.json
+
+# Neither installer is code-signed, so both operating systems will warn on first
+# launch. Instructions.md tells teachers how to get past it.
 mac:
-  target: [dmg]
   category: public.app-category.education
   icon: build/icon.icns
+  # Explicitly unsigned. electron-builder otherwise picks up whatever identity
+  # is in the local keychain — and an "Apple Development" certificate is tied to
+  # the developer's own machine, so an app signed with it will NOT launch for
+  # anyone else. Distributing properly needs a paid "Developer ID Application"
+  # certificate plus notarisation; until then, Instructions.md explains the
+  # right-click-Open step teachers need on first launch.
+  identity: null
+  target:
+    # A single universal binary runs on both Apple Silicon and Intel Macs, so
+    # teachers don't have to work out which one they need.
+    #
+    # Both a .dmg and a .zip are produced. The zip exists because DMG creation
+    # shells out to hdiutil, which fails on some machines when another process
+    # holds the mount; the zip has no such dependency and is just as usable.
+    - target: dmg
+      arch: [universal]
+    - target: zip
+      arch: [universal]
+  artifactName: Snippet-${version}-mac.${ext}
+
+dmg:
+  title: Snippet
+  # No custom icon layout: positioning icons drives Finder over AppleScript,
+  # which needs automation permission and fails on machines that don't grant it.
+  # electron-builder's default drag-to-Applications window is fine.
+
 win:
-  target: [nsis]
   icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: Snippet-${version}-windows-setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Snippet
+
 linux:
-  target: [AppImage]
-  category: Education
   icon: build/icon.png
+  category: Education
+  target: [AppImage]
+  artifactName: Snippet-${version}-linux.${ext}

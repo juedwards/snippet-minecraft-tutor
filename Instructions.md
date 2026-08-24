@@ -160,18 +160,26 @@ ollama list
 
 ## 5. Step 3 — Install Snippet
 
-There are two ways. **Option A is much easier** if someone has already built the installer for you.
+There are two ways. **Option A is much easier** and is what most teachers should use.
 
-### Option A — Install from a ready-made installer
+### Option A — Download the installer (recommended)
 
-1. Get the installer file from whoever prepared it:
-   - **Windows** — a file ending in `.exe`
-   - **Mac** — a file ending in `.dmg`
-2. **Windows:** double-click the `.exe` and follow the prompts. If Windows shows a blue
-   *"Windows protected your PC"* box, click **More info** → **Run anyway**.
-3. **Mac:** double-click the `.dmg`, then drag **Snippet** into **Applications**. The first time
-   you open it, **right-click** the Snippet icon and choose **Open**, then click **Open** in the
-   dialog. (This is only needed once.)
+1. Go to the **[Releases page](https://github.com/juedwards/snippet-minecraft-tutor/releases)**.
+2. Under the newest release, open **Assets** and download the file for your computer:
+   - **Windows** — `Snippet-x.y.z-windows-setup.exe`
+   - **Mac** — `Snippet-x.y.z-mac.dmg`
+
+**On Windows:** double-click the `.exe`. Windows will show a blue box saying *"Windows protected
+your PC"* — click **More info**, then **Run anyway**. Then follow the installer.
+
+**On Mac:** open the `.dmg` and drag **Snippet** into **Applications**. The first time you open it,
+**right-click** (or Ctrl-click) the Snippet icon and choose **Open**, then click **Open** in the
+dialog that appears. Double-clicking will *not* work the first time.
+
+> **Why do both machines warn me?** The installers are not code-signed. Signing requires a paid
+> developer account with Apple and with a certificate authority for Windows. The warning is about
+> the missing signature, not about anything detected in the app. You only have to do the
+> right-click-Open or Run-anyway step once per computer.
 
 ### Option B — Build it from the source code
 
@@ -201,7 +209,7 @@ npm run dev
 
 Snippet opens. Leave the command window open while using it; closing it closes Snippet.
 
-**Or to create a proper installer** you can reuse on other machines:
+**Or to create an installer** you can copy to other machines:
 
 ```
 npm run dist:win
@@ -211,8 +219,7 @@ npm run dist:win
 npm run dist:mac
 ```
 
-The finished installer appears in a new **`dist`** folder inside the project. Copy that file to
-other computers and use Option A there.
+The finished installer appears in a new **`dist`** folder inside the project.
 
 ---
 
