@@ -1,0 +1,19 @@
+appId: net.snippet.tutor
+productName: Snippet
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+mac:
+  target: [dmg]
+  category: public.app-category.education
+  icon: build/icon.icns
+win:
+  target: [nsis]
+  icon: build/icon.ico
+linux:
+  target: [AppImage]
+  category: Education
+  icon: build/icon.png
