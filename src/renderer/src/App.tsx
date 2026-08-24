@@ -9,7 +9,8 @@ import CodeEditor, {
 } from './components/CodeEditor'
 import { byQualityDescending, rateModel } from './components/modelQuality'
 import ProblemsPanel from './components/ProblemsPanel'
-import Sidebar from './components/Sidebar'
+import SaveDialog from './components/SaveDialog'
+import Sidebar, { type SidebarTab } from './components/Sidebar'
 import { DEFAULT_CODE, LESSONS, findLesson, type Lesson } from './lessons/lessons'
 import { lint, summarize } from './lint'
 import { buildSystemPrompt } from './tutor/systemPrompt'
@@ -31,6 +32,15 @@ export default function App() {
   const [copied, setCopied] = useState(false)
   const [focusToken, setFocusToken] = useState(0)
   const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE)
+  // "My code" is the default tab: a pupil returning to Snippet is far more
+  // likely to want yesterday's work than to start a new project.
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('snippets')
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false)
+  // The snippet currently open, so re-saving updates it instead of piling up
+  // near-identical copies.
+  const [currentSnippetId, setCurrentSnippetId] = useState<string | null>(null)
+  const [currentSnippetTitle, setCurrentSnippetTitle] = useState<string | null>(null)
+  const [justSaved, setJustSaved] = useState(false)
 
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null)
   const requestIdRef = useRef<string | null>(null)
@@ -181,17 +191,26 @@ export default function App() {
     setTimeout(() => setCopied(false), 2000)
   }, [code])
 
-  const saveSnippet = useCallback(async () => {
-    const suggested = lesson?.title ?? `My code ${new Date().toLocaleDateString()}`
-    const title = window.prompt('Name your code:', suggested)
-    if (!title) return
-    await window.snippet.snippets.save(title, code)
-    setSnippets(await window.snippet.snippets.list())
-  }, [code, lesson])
+  const confirmSave = useCallback(
+    async (title: string) => {
+      const saved = await window.snippet.snippets.save(title, code, currentSnippetId ?? undefined)
+      setCurrentSnippetId(saved.id)
+      setCurrentSnippetTitle(saved.title)
+      setSnippets(await window.snippet.snippets.list())
+      setSaveDialogOpen(false)
+      setSidebarTab('snippets')
+      setJustSaved(true)
+      setTimeout(() => setJustSaved(false), 2000)
+    },
+    [code, currentSnippetId]
+  )
 
   const pickLesson = useCallback(
     (chosen: Lesson) => {
       setLessonId(chosen.id)
+      setSidebarTab('lessons')
+      setCurrentSnippetId(null)
+      setCurrentSnippetTitle(null)
       const resume = progress.lessons[chosen.id] ?? -1
       setLessonStep(Math.min(resume + 1, chosen.steps.length - 1))
       if (code.trim() === DEFAULT_CODE.trim() || code.trim() === '') setCode(chosen.starterCode)
@@ -282,6 +301,8 @@ export default function App() {
 
       <div className="flex min-h-0 flex-1">
         <Sidebar
+          tab={sidebarTab}
+          onTabChange={setSidebarTab}
           activeLessonId={lessonId}
           lessonStep={lessonStep}
           progress={progress}
@@ -289,9 +310,17 @@ export default function App() {
           onPickLesson={pickLesson}
           onPickStep={setLessonStep}
           onCloseLesson={() => setLessonId(null)}
-          onOpenSnippet={(s) => setCode(s.code)}
+          onOpenSnippet={(s) => {
+            setCode(s.code)
+            setCurrentSnippetId(s.id)
+            setCurrentSnippetTitle(s.title)
+          }}
           onDeleteSnippet={async (id) => {
             await window.snippet.snippets.remove(id)
+            if (id === currentSnippetId) {
+              setCurrentSnippetId(null)
+              setCurrentSnippetTitle(null)
+            }
             setSnippets(await window.snippet.snippets.list())
           }}
         />
@@ -311,10 +340,10 @@ export default function App() {
               <FontSizeControl fontSize={fontSize} onChange={changeFontSize} />
               <button
                 type="button"
-                onClick={() => void saveSnippet()}
+                onClick={() => setSaveDialogOpen(true)}
                 className="btn-ghost px-3 py-1.5 text-xs"
               >
-                Save
+                {justSaved ? '✓ Saved' : 'Save'}
               </button>
               <button
                 type="button"
@@ -373,6 +402,14 @@ export default function App() {
           </div>
         </section>
       </div>
+
+      <SaveDialog
+        open={saveDialogOpen}
+        initialName={currentSnippetTitle ?? lesson?.title ?? 'My code'}
+        isUpdate={currentSnippetId !== null}
+        onSave={(title) => void confirmSave(title)}
+        onCancel={() => setSaveDialogOpen(false)}
+      />
     </div>
   )
 }

@@ -1,8 +1,12 @@
-import { useState } from 'react'
 import { LESSONS, type Lesson } from '../lessons/lessons'
 import type { Progress, Snippet } from '../../../shared/types'
 
+export type SidebarTab = 'lessons' | 'snippets'
+
 interface Props {
+  /** Controlled by the parent so saving can switch to "My code". */
+  tab: SidebarTab
+  onTabChange: (tab: SidebarTab) => void
   activeLessonId: string | null
   lessonStep: number
   progress: Progress
@@ -21,7 +25,7 @@ const DIFFICULTY_CHIP: Record<Lesson['difficulty'], string> = {
 }
 
 export default function Sidebar(props: Props) {
-  const [tab, setTab] = useState<'lessons' | 'snippets'>('lessons')
+  const { tab, onTabChange } = props
   const activeLesson = LESSONS.find((l) => l.id === props.activeLessonId) ?? null
 
   return (
@@ -31,7 +35,7 @@ export default function Sidebar(props: Props) {
           <button
             key={key}
             type="button"
-            onClick={() => setTab(key)}
+            onClick={() => onTabChange(key)}
             className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold capitalize transition ${
               tab === key
                 ? 'bg-white text-slate-900 shadow-sm'
