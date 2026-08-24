@@ -9,7 +9,7 @@ import type { Progress, Snippet } from '../shared/types'
  * these to IPC.
  */
 
-export const DEFAULT_PROGRESS: Progress = { lessons: {} }
+export const DEFAULT_PROGRESS: Progress = {}
 
 function pathFor(dir: string, file: string): string {
   return join(dir, file)
@@ -84,18 +84,30 @@ export function deleteSnippet(dir: string, id: string): void {
   )
 }
 
+/**
+ * Settings we still recognise. Anything else in progress.json is left over from
+ * a removed feature (lesson progress, the old dark-mode theme) and is dropped
+ * rather than carried forward on every subsequent write.
+ */
+const PROGRESS_KEYS = ['lastModel', 'lastCode', 'editorFontSize'] as const
+
+function prune(stored: Partial<Progress> | null | undefined): Progress {
+  const out: Progress = {}
+  if (!stored || typeof stored !== 'object') return out
+  for (const key of PROGRESS_KEYS) {
+    const value = stored[key]
+    if (value !== undefined) (out[key] as unknown) = value
+  }
+  return out
+}
+
 export function getProgress(dir: string): Progress {
-  const stored = readJson<Progress>(dir, 'progress.json', DEFAULT_PROGRESS)
-  return { ...DEFAULT_PROGRESS, ...stored, lessons: stored?.lessons ?? {} }
+  return prune(readJson<Progress>(dir, 'progress.json', DEFAULT_PROGRESS))
 }
 
 export function setProgress(dir: string, patch: Partial<Progress>): Progress {
   const current = getProgress(dir)
-  const next: Progress = {
-    ...current,
-    ...patch,
-    lessons: { ...current.lessons, ...(patch.lessons ?? {}) }
-  }
+  const next: Progress = { ...current, ...patch }
   writeJson(dir, 'progress.json', next)
   return next
 }

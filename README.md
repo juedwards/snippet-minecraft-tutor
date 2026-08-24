@@ -33,8 +33,6 @@ That breaks the two tools you'd normally reach for:
   wrong argument counts, and missing colons, with messages written for a child.
 - **Code suggestions** — code the tutor writes appears as a card you can *Add to my code* or
   *Replace everything*. It never overwrites work silently.
-- **Guided projects** — six step-by-step builds (Agent movement, tower, staircase, house, pixel art,
-  redstone timer) with saved progress.
 - **Snippet library** — save, reopen and delete your programs.
 - **Any local model** — defaults to `gpt-oss:20b`, and any other model Ollama has is selectable.
 
@@ -105,7 +103,6 @@ src/
   renderer/
     lint/     tokenizer → parser → rules, driven by api-catalog.ts
     tutor/    the Socratic system prompt and code-block extraction
-    lessons/  the guided project data
     components/
 fixtures/     real MakeCode programs used as the linter's regression suite
 ```

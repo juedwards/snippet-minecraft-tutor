@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { errorsOnly, lint } from './index'
 import { tokenize } from './tokenizer'
 import { parse } from './parser'
-import { DEFAULT_CODE, LESSONS } from '../lessons/lessons'
+import { DEFAULT_CODE } from '../defaultCode'
 
 const FIXTURE_DIR = join(__dirname, '../../../../fixtures')
 const fixtures = readdirSync(FIXTURE_DIR).filter((f) => f.endsWith('.py'))
@@ -215,21 +215,12 @@ describe('the code we ship to children', () => {
     expect(errors, errors.map((e) => `${e.line}: ${e.message}`).join('\n')).toHaveLength(0)
   })
 
-  for (const lesson of LESSONS) {
-    it(`${lesson.id} starter code lints clean`, () => {
-      const errors = errorsOnly(lint(lesson.starterCode))
-      expect(errors, errors.map((e) => `${e.line}: ${e.message}`).join('\n')).toHaveLength(0)
-    })
-
-    it(`${lesson.id} starter code indents with four spaces`, () => {
-      // A stray reformat once flattened this to a single space, which teaches
-      // children the wrong habit and is painful to fix by hand in MakeCode.
-      // Uses logical lines so a list aligned under its opening bracket — which
-      // is deliberate, not a block indent — doesn't count.
-      for (const stmt of parse(lesson.starterCode).all) {
-        expect(stmt.ll.indent % 4, `line ${stmt.ll.line}`).toBe(0)
-        expect(stmt.ll.usesTab, `line ${stmt.ll.line} uses a tab`).toBe(false)
-      }
-    })
-  }
+  it('the default editor contents indent with four spaces', () => {
+    // A stray reformat once flattened this to a single space, which teaches
+    // children the wrong habit and is painful to fix by hand in MakeCode.
+    for (const stmt of parse(DEFAULT_CODE).all) {
+      expect(stmt.ll.indent % 4, `line ${stmt.ll.line}`).toBe(0)
+      expect(stmt.ll.usesTab, `line ${stmt.ll.line} uses a tab`).toBe(false)
+    }
+  })
 })

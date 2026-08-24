@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -101,17 +101,11 @@ describe('resilience', () => {
 
   it('recovers from a corrupted progress file', () => {
     writeFileSync(join(dir, 'progress.json'), 'nonsense', 'utf8')
-    expect(getProgress(dir)).toEqual({ lessons: {} })
+    expect(getProgress(dir)).toEqual({})
   })
 })
 
 describe('progress', () => {
-  it('merges lesson progress rather than replacing it', () => {
-    setProgress(dir, { lessons: { tower: 1 } })
-    setProgress(dir, { lessons: { house: 0 } })
-    expect(getProgress(dir).lessons).toEqual({ tower: 1, house: 0 })
-  })
-
   it('keeps other settings when one is patched', () => {
     setProgress(dir, { editorFontSize: 20, lastModel: 'gpt-oss:20b' })
     setProgress(dir, { lastCode: 'x = 1' })
@@ -119,5 +113,36 @@ describe('progress', () => {
     expect(p.editorFontSize).toBe(20)
     expect(p.lastModel).toBe('gpt-oss:20b')
     expect(p.lastCode).toBe('x = 1')
+  })
+})
+
+describe('settings left over from removed features', () => {
+  it('drops keys we no longer recognise', () => {
+    writeFileSync(
+      join(dir, 'progress.json'),
+      JSON.stringify({
+        lessons: { tower: 2 },
+        theme: 'dark',
+        lastCode: 'x = 1',
+        editorFontSize: 18
+      }),
+      'utf8'
+    )
+
+    const progress = getProgress(dir)
+    expect(Object.keys(progress).sort()).toEqual(['editorFontSize', 'lastCode'])
+    expect(progress.lastCode).toBe('x = 1')
+    expect(progress.editorFontSize).toBe(18)
+  })
+
+  it('does not write the stale keys back out', () => {
+    writeFileSync(
+      join(dir, 'progress.json'),
+      JSON.stringify({ lessons: {}, theme: 'dark' }),
+      'utf8'
+    )
+    setProgress(dir, { lastCode: 'y = 2' })
+    const onDisk = JSON.parse(readFileSync(join(dir, 'progress.json'), 'utf8'))
+    expect(Object.keys(onDisk)).toEqual(['lastCode'])
   })
 })

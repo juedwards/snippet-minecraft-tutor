@@ -35,8 +35,6 @@ export interface Snippet {
 }
 
 export interface Progress {
-  /** lesson id -> highest step index completed (0-based, -1 = not started) */
-  lessons: Record<string, number>
   lastModel?: string
   lastCode?: string
   /** Editor font size in pixels. */

@@ -31,7 +31,7 @@ The window has three parts:
 
 | Part | What it does |
 | --- | --- |
-| **Projects** (left) | Six step-by-step builds — from moving the Agent up to pixel art and a redstone timer. Progress is saved. |
+| **My code** (left) | Programs the pupil has saved. Click one to reopen it, or **+ New** to start again. |
 | **Your Python code** (middle) | Where the child writes code. It is checked as they type, with mistakes explained in plain language. |
 | **Tutor** (right) | A chatbot that **asks questions** rather than giving answers, so the child works things out. |
 
@@ -324,7 +324,7 @@ under **2 GB** and is a sensible choice for lower-spec or numerous devices.
 - **Windows:** `%APPDATA%\Snippet`
 - **Mac:** `~/Library/Application Support/Snippet`
 
-It is not synced between machines, so pupils should use the same computer across lessons, or copy
+It is not synced between machines, so pupils should use the same computer each lesson, or copy
 their code out at the end of a session.
 
 **Firewall.** Ollama listens on port **11434** on the local machine only. No inbound firewall rule

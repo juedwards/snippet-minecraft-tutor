@@ -1,5 +1,4 @@
 import type { Diagnostic } from '../lint'
-import type { Lesson } from '../lessons/lessons'
 
 /**
  * The tutor persona.
@@ -79,8 +78,6 @@ Then the child types \`go\` in the Minecraft chat to run it.
 export interface PromptContext {
   code: string
   diagnostics: Diagnostic[]
-  lesson?: Lesson | null
-  lessonStep?: number
 }
 
 /**
@@ -89,19 +86,6 @@ export interface PromptContext {
  */
 export function buildSystemPrompt(ctx: PromptContext): string {
   const parts = [BASE_SYSTEM_PROMPT]
-
-  if (ctx.lesson) {
-    const step = ctx.lesson.steps[ctx.lessonStep ?? 0]
-    parts.push(
-      `## The lesson you're guiding right now
-
-Project: **${ctx.lesson.title}** — ${ctx.lesson.blurb}
-
-The child is on step ${(ctx.lessonStep ?? 0) + 1} of ${ctx.lesson.steps.length}: **${step?.goal ?? 'finishing up'}**
-
-Guide them towards this step only. Don't race ahead to later steps. If they finish it, congratulate them and ask a question that opens the next one.${step?.hint ? `\n\nIf they get really stuck, this is the nudge to work towards: ${step.hint}` : ''}`
-    )
-  }
 
   const trimmed = ctx.code.trim()
   if (trimmed.length > 0) {

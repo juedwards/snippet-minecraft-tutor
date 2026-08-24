@@ -1,6 +1,6 @@
 import type { editor } from 'monaco-editor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ChatMessage, OllamaModel, Progress, Snippet } from '../../shared/types'
+import type { ChatMessage, OllamaModel, Snippet } from '../../shared/types'
 import ChatPanel, { type ChatTurn } from './components/ChatPanel'
 import CodeEditor, {
   DEFAULT_FONT_SIZE,
@@ -10,8 +10,8 @@ import CodeEditor, {
 import { byQualityDescending, rateModel } from './components/modelQuality'
 import ProblemsPanel from './components/ProblemsPanel'
 import SaveDialog from './components/SaveDialog'
-import Sidebar, { type SidebarTab } from './components/Sidebar'
-import { DEFAULT_CODE, LESSONS, findLesson, type Lesson } from './lessons/lessons'
+import Sidebar from './components/Sidebar'
+import { DEFAULT_CODE } from './defaultCode'
 import { lint, summarize } from './lint'
 import { buildSystemPrompt } from './tutor/systemPrompt'
 
@@ -26,15 +26,9 @@ export default function App() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [snippets, setSnippets] = useState<Snippet[]>([])
-  const [progress, setProgress] = useState<Progress>({ lessons: {} })
-  const [lessonId, setLessonId] = useState<string | null>(null)
-  const [lessonStep, setLessonStep] = useState(0)
   const [copied, setCopied] = useState(false)
   const [focusToken, setFocusToken] = useState(0)
   const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE)
-  // "My code" is the default tab: a pupil returning to Snippet is far more
-  // likely to want yesterday's work than to start a new project.
-  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('snippets')
   const [saveDialogOpen, setSaveDialogOpen] = useState(false)
   // The snippet currently open, so re-saving updates it instead of piling up
   // near-identical copies.
@@ -51,7 +45,6 @@ export default function App() {
     const found = models.find((m) => m.name === model)
     return found ? rateModel(found) : null
   }, [models, model])
-  const lesson = findLesson(lessonId)
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length
 
   // Load persisted state and discover Ollama on startup.
@@ -64,7 +57,6 @@ export default function App() {
       ])
 
       setSnippets(stored)
-      setProgress(saved)
       if (saved.lastCode) setCode(saved.lastCode)
       if (saved.editorFontSize) setFontSize(clampFontSize(saved.editorFontSize))
 
@@ -156,14 +148,14 @@ export default function App() {
     setInput('')
     setBusy(true)
 
-    const system = buildSystemPrompt({ code, diagnostics, lesson, lessonStep })
+    const system = buildSystemPrompt({ code, diagnostics })
     void window.snippet.ollama.chat({
       requestId,
       model,
       // Keep the last 20 turns so long sessions don't blow the context window.
       messages: [{ role: 'system', content: system }, ...historyRef.current.slice(-20)]
     })
-  }, [input, busy, code, diagnostics, lesson, lessonStep, model])
+  }, [input, busy, code, diagnostics, model])
 
   const stop = useCallback(() => {
     if (requestIdRef.current) void window.snippet.ollama.abort(requestIdRef.current)
@@ -198,37 +190,11 @@ export default function App() {
       setCurrentSnippetTitle(saved.title)
       setSnippets(await window.snippet.snippets.list())
       setSaveDialogOpen(false)
-      setSidebarTab('snippets')
       setJustSaved(true)
       setTimeout(() => setJustSaved(false), 2000)
     },
     [code, currentSnippetId]
   )
-
-  const pickLesson = useCallback(
-    (chosen: Lesson) => {
-      setLessonId(chosen.id)
-      setSidebarTab('lessons')
-      setCurrentSnippetId(null)
-      setCurrentSnippetTitle(null)
-      const resume = progress.lessons[chosen.id] ?? -1
-      setLessonStep(Math.min(resume + 1, chosen.steps.length - 1))
-      if (code.trim() === DEFAULT_CODE.trim() || code.trim() === '') setCode(chosen.starterCode)
-    },
-    [code, progress]
-  )
-
-  // Mark a step complete as soon as its heuristic passes.
-  useEffect(() => {
-    if (!lesson) return
-    const step = lesson.steps[lessonStep]
-    if (!step?.check(code)) return
-    const best = progress.lessons[lesson.id] ?? -1
-    if (lessonStep <= best) return
-    const lessons = { ...progress.lessons, [lesson.id]: lessonStep }
-    setProgress((p) => ({ ...p, lessons }))
-    void window.snippet.progress.set({ lessons })
-  }, [code, lesson, lessonStep, progress])
 
   const changeFontSize = useCallback((size: number) => {
     const next = clampFontSize(size)
@@ -301,15 +267,8 @@ export default function App() {
 
       <div className="flex min-h-0 flex-1">
         <Sidebar
-          tab={sidebarTab}
-          onTabChange={setSidebarTab}
-          activeLessonId={lessonId}
-          lessonStep={lessonStep}
-          progress={progress}
           snippets={snippets}
-          onPickLesson={pickLesson}
-          onPickStep={setLessonStep}
-          onCloseLesson={() => setLessonId(null)}
+          currentSnippetId={currentSnippetId}
           onOpenSnippet={(s) => {
             setCode(s.code)
             setCurrentSnippetId(s.id)
@@ -322,6 +281,11 @@ export default function App() {
               setCurrentSnippetTitle(null)
             }
             setSnippets(await window.snippet.snippets.list())
+          }}
+          onNewSnippet={() => {
+            setCode(DEFAULT_CODE)
+            setCurrentSnippetId(null)
+            setCurrentSnippetTitle(null)
           }}
         />
 
@@ -379,12 +343,7 @@ export default function App() {
 
         <section className="panel my-3 mr-3 flex w-[400px] shrink-0 flex-col overflow-hidden">
           <div className="shrink-0 border-b border-slate-200 px-4 py-2">
-            <h2 className="text-sm font-bold">Tutor{lesson ? ` · ${lesson.title}` : ''}</h2>
-            {lesson && (
-              <p className="mt-0.5 text-xs text-slate-500">
-                Step {lessonStep + 1} of {lesson.steps.length}: {lesson.steps[lessonStep]?.goal}
-              </p>
-            )}
+            <h2 className="text-sm font-bold">Tutor</h2>
           </div>
           <div className="min-h-0 flex-1">
             <ChatPanel
@@ -405,7 +364,7 @@ export default function App() {
 
       <SaveDialog
         open={saveDialogOpen}
-        initialName={currentSnippetTitle ?? lesson?.title ?? 'My code'}
+        initialName={currentSnippetTitle ?? 'My code'}
         isUpdate={currentSnippetId !== null}
         onSave={(title) => void confirmSave(title)}
         onCancel={() => setSaveDialogOpen(false)}
@@ -413,6 +372,3 @@ export default function App() {
     </div>
   )
 }
-
-// Keep the lesson list importable for tests without pulling in the whole app.
-export { LESSONS }
