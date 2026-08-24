@@ -39,6 +39,8 @@ export interface Progress {
   lessons: Record<string, number>
   lastModel?: string
   lastCode?: string
+  /** Editor font size in pixels. */
+  editorFontSize?: number
 }
 
 export interface OllamaStatus {

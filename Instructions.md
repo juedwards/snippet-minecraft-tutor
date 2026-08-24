@@ -37,6 +37,11 @@ The window has three parts:
 
 When the code is ready, one button copies it for pasting into Minecraft Education.
 
+**Text too small?** The **A− / A+** buttons above the editor change the code text size, or press
+**Ctrl** (**Cmd** on Mac) together with **+** or **−**. Click the number between them, or press
+**Ctrl/Cmd** and **0**, to go back to normal. The size is remembered for next time — useful for
+pupils with visual needs, or when projecting to a whiteboard.
+
 Two pieces of software are needed, and this guide installs both:
 
 - **Ollama** — runs the tutor's AI model on the computer.

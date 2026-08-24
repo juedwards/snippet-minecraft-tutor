@@ -2,7 +2,11 @@ import type { editor } from 'monaco-editor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatMessage, OllamaModel, Progress, Snippet } from '../../shared/types'
 import ChatPanel, { type ChatTurn } from './components/ChatPanel'
-import CodeEditor from './components/CodeEditor'
+import CodeEditor, {
+  DEFAULT_FONT_SIZE,
+  FontSizeControl,
+  clampFontSize
+} from './components/CodeEditor'
 import { byQualityDescending, rateModel } from './components/modelQuality'
 import ProblemsPanel from './components/ProblemsPanel'
 import Sidebar from './components/Sidebar'
@@ -26,6 +30,7 @@ export default function App() {
   const [lessonStep, setLessonStep] = useState(0)
   const [copied, setCopied] = useState(false)
   const [focusToken, setFocusToken] = useState(0)
+  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE)
 
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null)
   const requestIdRef = useRef<string | null>(null)
@@ -51,6 +56,7 @@ export default function App() {
       setSnippets(stored)
       setProgress(saved)
       if (saved.lastCode) setCode(saved.lastCode)
+      if (saved.editorFontSize) setFontSize(clampFontSize(saved.editorFontSize))
 
       if (!status.reachable) {
         setOllamaError("I can't find Ollama on this computer. Start it, then press Retry.")
@@ -205,6 +211,12 @@ export default function App() {
     void window.snippet.progress.set({ lessons })
   }, [code, lesson, lessonStep, progress])
 
+  const changeFontSize = useCallback((size: number) => {
+    const next = clampFontSize(size)
+    setFontSize(next)
+    void window.snippet.progress.set({ editorFontSize: next })
+  }, [])
+
   const jumpTo = useCallback((line: number, col: number) => {
     const ed = editorRef.current
     if (!ed) return
@@ -297,6 +309,7 @@ export default function App() {
                 {summarize(diagnostics)}
               </span>
               <div className="flex-1" />
+              <FontSizeControl fontSize={fontSize} onChange={changeFontSize} />
               <button
                 type="button"
                 onClick={() => void saveSnippet()}
@@ -318,6 +331,8 @@ export default function App() {
                 code={code}
                 onChange={setCode}
                 diagnostics={diagnostics}
+                fontSize={fontSize}
+                onFontSizeChange={changeFontSize}
                 focusToken={focusToken}
                 onReady={(ed) => (editorRef.current = ed)}
               />
