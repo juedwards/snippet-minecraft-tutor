@@ -205,7 +205,12 @@ function CodeSuggestion({
 }) {
   return (
     <div className="overflow-hidden rounded-xl border border-slate-300">
-      <pre className="overflow-x-auto bg-slate-900 px-3 py-2.5 text-[13px] leading-relaxed text-slate-100">
+      {/*
+        The UI font is Arial, but this block stays monospace on purpose. Python
+        gives indentation meaning, and a proportional font makes nested blocks
+        look misaligned — exactly the thing a child is trying to learn to read.
+      */}
+      <pre className="overflow-x-auto bg-slate-900 px-3 py-2.5 font-mono text-[13px] leading-relaxed text-slate-100">
         <code>{code}</code>
       </pre>
       <div className="flex gap-2 border-t border-slate-300 bg-slate-50 px-2 py-1.5">

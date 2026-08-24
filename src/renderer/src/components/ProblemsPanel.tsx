@@ -48,7 +48,7 @@ export default function ProblemsPanel({ diagnostics, onJump }: Props) {
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className={`chip ${style.chip}`}>{style.label}</span>
-                  <span className="font-mono text-xs text-slate-500">line {d.line}</span>
+                  <span className="text-xs text-slate-500">line {d.line}</span>
                 </span>
                 <span className="mt-1 block text-sm font-medium">{d.message}</span>
                 {d.hint && <span className="mt-0.5 block text-xs text-slate-500">{d.hint}</span>}

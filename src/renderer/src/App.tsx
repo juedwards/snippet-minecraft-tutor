@@ -232,7 +232,6 @@ export default function App() {
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
         <div className="flex items-center gap-2">
           <span className="text-lg font-extrabold tracking-tight">Snippet</span>
-          <span className="hidden text-xs text-slate-400 sm:inline">Minecraft Python tutor</span>
         </div>
 
         <div className="flex-1" />
